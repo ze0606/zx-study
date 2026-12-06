@@ -145,7 +145,43 @@ Windows 安装包见 [Releases](https://github.com/132465798a/zx-study/releases/
 - Node.js 22 及以上（开发环境使用 Node 24 / npm 11 验证）
 - npm 10 及以上
 
-### 克隆与启动
+### Docker 部署（浏览器 Web 版）🐳
+
+无需安装桌面客户端，容器化运行并直接在浏览器访问。
+
+```bash
+git clone https://github.com/ze0606/zx-study.git
+cd zx-study
+docker compose up -d --build
+```
+
+启动后浏览器打开 `http://<服务器IP>:3901/`。
+
+- 端口 `3901`（可在 `docker-compose.yml` 的 `ZXJ_WEB_PORT` 中修改）
+- 数据持久化在 Docker 卷 `zx-study_zx-study-data`，容器重建后账号、练习记录、错题本均保留
+- 首次启动后点击「新建账号」创建使用者
+
+查看日志与健康状态：
+
+```bash
+docker compose logs -f zx-study
+curl http://127.0.0.1:3901/api/health
+```
+
+**Web 版实现说明**：Web 版与桌面版共用同一套主进程业务逻辑。主进程的 IPC handler 同时注册到 Electron IPC 和内置 HTTP API（`POST /api/<channel>`），渲染层根据是否存在 `window.studyAPI` 自动选择 IPC 或 HTTP 调用，因此不存在两份业务实现。桌面版行为保持不变。
+
+**可选：桌面 / noVNC 模式**。如需在 Linux 主机上通过浏览器操作 Electron 桌面界面，可打开 `docker-compose.yml` 中的 `ZXJ_VNC_ENABLED` 并恢复端口映射：
+
+```yaml
+environment:
+  ZXJ_VNC_ENABLED: "1"
+ports:
+  - "3901:3901"
+  - "5901:5900"   # 原生 VNC
+  - "6081:6080"   # noVNC 网页
+```
+
+### 本地开发
 
 ```powershell
 git clone https://github.com/132465798a/zx-study.git
@@ -193,7 +229,7 @@ npm run dist
 
 - `build/bank.db`：随仓库提供的题库，约 74,000 题，覆盖 1-6 年级语文、数学、英语。
 - `build/audio/`：英语词表发音库，供离线听力使用。
-- `build/asr/`：本地英语识别模型，不在仓库中；首次运行 `npm run dev` 时自动下载（约 45MB）。
+- `build/asr/`：本地英语识别模型，不在仓库中；首次运行 `npm run dev` 时自动下载（约 45MB）。Docker 构建时会自动获取；若获取失败，ASR 跟读评分会降级，其余功能不受影响。
 - 用户数据保存在 `%APPDATA%\正贤学习平台`，包括用户、练习、考试、错题、模板与设置。仓库不包含任何用户数据。
 
 ## 目录结构
